@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Fontify icon"><defs>
+    <clipPath id="fnt-tile"><rect width="512" height="512" rx="112"/></clipPath>
+    <linearGradient id="fnt-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EDE5FF"/>
+      <stop offset="1" stop-color="#D7C9FA"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#fnt-tile)">
+    <rect width="512" height="512" fill="url(#fnt-bg)"/>
+    <path d="M168 394 V212 Q168 134 246 134 H284 V178 H250 Q218 178 218 212 V234 H280 V274 H218 V394 Z" fill="#2E1C47"/>
+    <circle cx="348" cy="364" r="32" fill="#6E5098"/>
+  </g></svg>

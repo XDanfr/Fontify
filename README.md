@@ -1,33 +1,46 @@
+<p align="center">
+  <img src="docs/readme/banner.svg" width="800" alt="Fontify: Any font, anywhere in your browser" />
+</p>
+
 <div align="center">
 
-<img src="public/icons/128.png" width="80" alt="Fontify icon">
-
-# Fontify
-
-**Your web, your type.**
-
-A Chrome & Firefox extension by **XDan**. Make the web feel like you, with Material 3 Expressive controls, your favourite typefaces, and a little attention to the details.
-
-[![Build Fontify](https://github.com/XDanfr/Fontify/actions/workflows/build.yml/badge.svg)](https://github.com/XDanfr/Fontify/actions/workflows/build.yml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-bca3ff)](LICENSE)
+[![Sponsor Fontify](https://emblem.xdan.cc/s/github/sponsors/XDanfr?palette=purple&logo=github&label=Sponsor&font=outfit&theme=light&color=%236E5098&textColor=%23FFFFFF&labelColor=%23E4DCFF&labelTextColor=%232E1C47)](https://github.com/sponsors/XDanfr)
+[![Fontify Discord](https://emblem.xdan.cc/s/discord/1525645205720662117?palette=purple&logo=discord&label=Discord&font=outfit&theme=dark&color=%23E4DCFF&textColor=%232E1C47&labelColor=%23443173&labelTextColor=%23EDE5FF)](https://discord.gg/fuxMAVBccK)
+[![Fontify Downloads](https://emblem.xdan.cc/s/github/downloads/XDanfr/Fontify/total?palette=purple&logo=googlechrome&label=Downloads&font=outfit&theme=light&color=%23443173&textColor=%23FFFFFF&labelColor=%23EDE5FF&labelTextColor=%232E1C47)](https://github.com/XDanfr/Fontify/releases/latest)
+<br>
+<a href="https://xdan.cc/fontify"><img src="docs/readme/badges/website.svg" alt="Fontify website" /></a>
+<a href="https://instagram.com/axis.eco"><img src="docs/readme/badges/instagram.svg" alt="Instagram: axis.eco" /></a>
 
 </div>
 
-## What you can do
+<p align="center">
+  <b>Your web, your type.</b><br />
+  A Chrome &amp; Firefox extension by <strong>XDan</strong>. Make the web feel like you, with Material 3 Expressive controls, your favourite typefaces, and a little attention to the details.
+</p>
 
-- Pick from **1,950 Google Fonts families** in a bundled searchable catalogue. Filter by category, save favourites, and preview fonts on hover or keyboard focus. No API key needed.
-- Upload **TTF/OTF** fonts, including variable fonts. Files stay on your device. Static faces keep their original weight and italic descriptors; variable faces retain their weight range.
-- Choose separate **serif, sans-serif, regular, bold and italic** families and weights. Serif/sans-serif settings follow the default when left unset. Explicit bold/italic families override category choices; otherwise their style follows the source text category. Bold italics use the italic profile. If a family has no italic face, the browser can synthesise it.
-- Leave **monospace text, code and icon fonts** alone by default, or enable **Code & monospace** replacement with its own typeface and weight (JetBrains Mono is preselected). Detection uses known font families and fixed-pitch measurements.
-- Highlight text, right-click **Fontify**, and override either its original font family or that text/code block. Choose a replacement font, weight, and scope. Rules persist across reloads; a block rule is scoped to its host.
-- Add exceptions for a **website, font family, or CSS selector**. Exceptions win over overrides, including within restyled parent elements.
-- Pause Fontify globally or on the current site, without reloading. The original inline values and priorities are restored.
-- Switch between **light, dark and system** themes. The corner toggle switches light/dark. Reduced-motion preferences are respected.
-- Export/import settings, exceptions, rules and custom fonts in a single backup. Pause remote downloads or clear the Google font cache.
+## <img src="docs/readme/icons/h-features.svg" width="36" height="36" align="absmiddle" alt="" /> What you can do
+
+<img src="docs/readme/icons/b-search.svg" width="24" height="24" align="absmiddle" alt="" /> Pick from **1,950 Google Fonts families** in a bundled searchable catalogue. Filter by category, save favourites, and preview fonts on hover or keyboard focus. No API key needed.
+
+<img src="docs/readme/icons/b-continue.svg" width="24" height="24" align="absmiddle" alt="" /> Upload **TTF/OTF** fonts, including variable fonts. Files stay on your device. Static faces keep their original weight and italic descriptors; variable faces retain their weight range.
+
+<img src="docs/readme/icons/b-palette.svg" width="24" height="24" align="absmiddle" alt="" /> Choose separate **serif, sans-serif, regular, bold and italic** families and weights. Serif/sans-serif settings follow the default when left unset. Explicit bold/italic families override category choices; otherwise their style follows the source text category. Bold italics use the italic profile. If a family has no italic face, the browser can synthesise it.
+
+<img src="docs/readme/icons/b-layout.svg" width="24" height="24" align="absmiddle" alt="" /> Leave **monospace text, code and icon fonts** alone by default, or enable **Code & monospace** replacement with its own typeface and weight (JetBrains Mono is preselected). Detection uses known font families and fixed-pitch measurements.
+
+<img src="docs/readme/icons/b-onboard.svg" width="24" height="24" align="absmiddle" alt="" /> Highlight text, right-click **Fontify**, and override either its original font family or that text/code block. Choose a replacement font, weight, and scope. Rules persist across reloads; a block rule is scoped to its host.
+
+<img src="docs/readme/icons/b-privacy.svg" width="24" height="24" align="absmiddle" alt="" /> Add exceptions for a **website, font family, or CSS selector**. Exceptions win over overrides, including within restyled parent elements.
+
+<img src="docs/readme/icons/b-companion.svg" width="24" height="24" align="absmiddle" alt="" /> Pause Fontify globally or on the current site, without reloading. The original inline values and priorities are restored.
+
+<img src="docs/readme/icons/b-themes.svg" width="24" height="24" align="absmiddle" alt="" /> Switch between **light, dark and system** themes. The corner toggle switches light/dark. Reduced-motion preferences are respected.
+
+<img src="docs/readme/icons/b-privacy.svg" width="24" height="24" align="absmiddle" alt="" /> Export/import settings, exceptions, rules and custom fonts in a single backup. Pause remote downloads or clear the Google font cache.
 
 ![Fontify settings in dark mode](docs/images/options-dark.png)
 
-## Install a development build
+## <img src="docs/readme/icons/h-start.svg" width="36" height="36" align="absmiddle" alt="" /> Install a development build
 
 Download the latest **fontify-packages** artifact from [Actions](https://github.com/XDanfr/Fontify/actions/workflows/build.yml), or build locally. Tag builds also attach packages to [Releases](https://github.com/XDanfr/Fontify/releases).
 
@@ -49,7 +62,7 @@ A CRX3 package is also built. A self-signed CRX is useful for compatible develop
 
 Temporary add-ons are removed when Firefox restarts. The unsigned XPI is a development package; normal persistent Firefox installation requires Mozilla signing. The workflow can produce an **unlisted signed XPI** when AMO credentials are configured. Firefox 140 or newer is required.
 
-## Build & test
+## <img src="docs/readme/icons/h-tech.svg" width="36" height="36" align="absmiddle" alt="" /> Build &amp; test
 
 Use Node.js 22 or newer:
 
@@ -114,7 +127,7 @@ No analytics, accounts, history collection, or external settings sync. Custom fi
 
 `storage` saves settings; `contextMenus` adds right-click actions; `activeTab` identifies the page used by the popup. Access to websites lets the content script replace typography and permits the background to download Google font assets. The extension does not use an external server.
 
-## Licence & credits
+## <img src="docs/readme/icons/h-sponsors.svg" width="36" height="36" align="absmiddle" alt="" /> Licence &amp; credits
 
 **MIT**, copyright 2026 XDan. Built with [matraic/m3e](https://github.com/matraic/m3e), with the visual direction of [XDan's site](https://github.com/XDanfr/xdan.me): Outfit, rounded tonal surfaces, expressive shapes, and restrained motion.
 
