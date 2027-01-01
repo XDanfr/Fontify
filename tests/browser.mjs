@@ -499,14 +499,20 @@ try {
     .getByRole("button", { name: "Preferences", exact: true })
     .click();
   await options.emulateMedia({ colorScheme: "light" });
-  await options.getByLabel("Colour mode").selectOption("auto");
+  await options
+    .getByRole("group", { name: "Colour mode" })
+    .getByRole("button", { name: "System", exact: true })
+    .click();
   await options
     .getByRole("button", { name: "Switch to dark theme", exact: true })
     .click();
   await options.waitForFunction(
     () => document.querySelector("m3e-theme").scheme === "dark",
   );
-  await options.getByLabel("Colour mode").selectOption("auto");
+  await options
+    .getByRole("group", { name: "Colour mode" })
+    .getByRole("button", { name: "System", exact: true })
+    .click();
   await options.emulateMedia({ colorScheme: "dark" });
   await options
     .getByRole("button", { name: "Switch to light theme", exact: true })
@@ -539,7 +545,13 @@ try {
     await options
       .getByRole("button", { name: "Preferences", exact: true })
       .click();
-    await options.getByLabel("Colour mode").selectOption(theme);
+    await options
+      .getByRole("group", { name: "Colour mode" })
+      .getByRole("button", {
+        name: theme === "light" ? "Light" : "Dark",
+        exact: true,
+      })
+      .click();
     await options.waitForFunction(
       (theme) => document.querySelector("m3e-theme").scheme === theme,
       theme,
@@ -678,7 +690,13 @@ try {
     await options
       .getByRole("button", { name: "Preferences", exact: true })
       .click();
-    await options.getByLabel("Colour mode").selectOption(theme);
+    await options
+      .getByRole("group", { name: "Colour mode" })
+      .getByRole("button", {
+        name: theme === "light" ? "Light" : "Dark",
+        exact: true,
+      })
+      .click();
     await popup.waitForFunction(
       (theme) => document.querySelector("m3e-theme").scheme === theme,
       theme,

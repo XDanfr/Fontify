@@ -1,7 +1,29 @@
 import { api, getSettings, saveSettings } from "./api.js";
 import { fontDB, fetchGoogleFont } from "./fonts.js";
-import { DEFAULTS, fontKey } from "./model.js";
+import {
+  DEFAULTS,
+  fontKey,
+  extractHostname,
+  toggleSiteException,
+  badgeStateForTab,
+} from "./model.js";
+
 const inflight = new Map();
+let cataloguePromise = null;
+
+function getCatalogueMap() {
+  if (!cataloguePromise) {
+    cataloguePromise = fetch(api.runtime.getURL("catalogue.json"))
+      .then((r) => r.json())
+      .then((data) => new Map(data.families.map((f) => [f.family, f])))
+      .catch((error) => {
+        cataloguePromise = null;
+        throw error;
+      });
+  }
+  return cataloguePromise;
+}
+
 async function font(message) {
   const s = await getSettings();
   if (message.family.startsWith("custom:")) {
@@ -15,10 +37,8 @@ async function font(message) {
       },
     ];
   }
-  const catalogue = await (
-    await fetch(api.runtime.getURL("catalogue.json"))
-  ).json();
-  const entry = catalogue.families.find((f) => f.family === message.family);
+  const catalogueMap = await getCatalogueMap();
+  const entry = catalogueMap.get(message.family);
   if (!entry) throw new Error("Choose a font from the catalogue.");
   if (!entry.styles.includes(message.style))
     message = { ...message, style: entry.styles[0] };
@@ -45,6 +65,7 @@ async function font(message) {
     );
   return fetchGoogleFont(message);
 }
+
 async function pruneRequests() {
   const stored = await api.storage.local.get(null);
   const stale = Object.keys(stored).filter(
@@ -57,6 +78,7 @@ async function pruneRequests() {
 void pruneRequests().catch((error) =>
   console.debug("Fontify request cleanup:", error.message),
 );
+
 async function menus() {
   await api.contextMenus.removeAll();
   api.contextMenus.create({
@@ -68,20 +90,104 @@ async function menus() {
     ["font", "Override this font…"],
     ["block", "Override this text / code block…"],
     ["preserve", "Keep this font unchanged"],
-  ])
+  ]) {
     api.contextMenus.create({
       id,
       parentId: "fontify",
       title,
       contexts: ["selection"],
     });
+  }
 }
+
+async function updateBadgeForTab(tab, settings) {
+  if (!api.action?.setBadgeText || !tab?.id) return;
+  try {
+    const s = settings || (await getSettings());
+    const badge = badgeStateForTab(s, tab.url || "");
+    await api.action.setBadgeText({ tabId: tab.id, text: badge.text });
+    if (badge.text && api.action.setBadgeBackgroundColor) {
+      await api.action.setBadgeBackgroundColor({
+        tabId: tab.id,
+        color: badge.color,
+      });
+    }
+    if (badge.text && api.action.setBadgeTextColor) {
+      await api.action.setBadgeTextColor({ tabId: tab.id, color: "#FFFFFF" });
+    }
+  } catch (error) {
+    console.debug("Fontify badge update:", error.message);
+  }
+}
+
+async function syncActiveTabBadge(settings) {
+  try {
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    if (tab) await updateBadgeForTab(tab, settings);
+  } catch (error) {
+    console.debug("Fontify active badge sync:", error.message);
+  }
+}
+
 api.runtime.onInstalled.addListener(async () => {
   if (!(await api.storage.local.get("settings")).settings)
     await saveSettings(DEFAULTS);
   await menus();
+  await syncActiveTabBadge();
 });
-api.runtime.onStartup.addListener(menus);
+
+api.runtime.onStartup.addListener(async () => {
+  await menus();
+  await syncActiveTabBadge();
+});
+
+if (api.commands?.onCommand) {
+  api.commands.onCommand.addListener(async (command, tab) => {
+    if (command !== "toggle-site-fontify") return;
+    try {
+      const targetTab =
+        tab ||
+        (await api.tabs.query({ active: true, currentWindow: true }))[0];
+      const host = extractHostname(targetTab?.url);
+      if (!host) return;
+      const settings = await getSettings();
+      const result = toggleSiteException(settings, host);
+      if (!result.changed) return;
+      await saveSettings(settings);
+      await updateBadgeForTab(targetTab, settings);
+    } catch (error) {
+      console.warn("Fontify shortcut toggle:", error.message);
+    }
+  });
+}
+
+if (api.tabs?.onActivated) {
+  api.tabs.onActivated.addListener(async ({ tabId }) => {
+    try {
+      const tab = await api.tabs.get(tabId);
+      await updateBadgeForTab(tab);
+    } catch {
+      /* Ignore transient or closed tabs. */
+    }
+  });
+}
+
+if (api.tabs?.onUpdated) {
+  api.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+    if (changeInfo.url || changeInfo.status === "complete") {
+      await updateBadgeForTab(tab);
+    }
+  });
+}
+
+if (api.storage?.onChanged) {
+  api.storage.onChanged.addListener(async (changes, area) => {
+    if (area === "local" && changes.settings) {
+      await syncActiveTabBadge();
+    }
+  });
+}
+
 api.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type !== "font") return;
   if (
@@ -94,17 +200,23 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
     return;
   }
   const key = fontKey(message.family, message.weight, message.style);
-  if (!inflight.has(key))
-    inflight.set(
-      key,
-      font(message).finally(() => inflight.delete(key)),
-    );
-  inflight.get(key).then(
-    (faces) => respond({ faces }),
-    (error) => respond({ error: error.message }),
-  );
+  (async () => {
+    try {
+      if (!inflight.has(key)) {
+        inflight.set(
+          key,
+          font(message).finally(() => inflight.delete(key)),
+        );
+      }
+      const faces = await inflight.get(key);
+      respond({ faces });
+    } catch (error) {
+      respond({ error: error.message });
+    }
+  })();
   return true;
 });
+
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
     const target = await api.tabs.sendMessage(

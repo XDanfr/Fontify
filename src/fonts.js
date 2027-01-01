@@ -30,7 +30,14 @@ export async function fontDB(action, value) {
 export async function customList() {
   return (await fontDB("getAll"))
     .filter((f) => f.custom)
-    .map(({ id, family, name, size }) => ({ id, family, name, size }));
+    .map(({ id, family, name, size, weight, style }) => ({
+      id,
+      family,
+      name,
+      size,
+      weight,
+      style,
+    }));
 }
 export async function importFont(file) {
   if (!/\.(ttf|otf)$/i.test(file.name) || file.size > 15 * 1024 * 1024)

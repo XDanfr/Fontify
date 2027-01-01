@@ -6,15 +6,22 @@ import {
   profileFor,
   classifyFont,
   resolveRule,
+  resolveSiteProfile,
+  resolveTypography,
+  buildTypographyCss,
   matchesSite,
   safeMatches,
   alias,
   fontKey,
 } from "./model.js";
 import { loadFace } from "./fonts.js";
+import { syncTypographyStyle, clearTypographyStyle } from "./css-injector.js";
+
 const originals = new Map(),
   installed = new Set(),
-  failures = new Map();
+  failures = new Map(),
+  monoCache = new Map();
+
 let settings,
   timer,
   running = false,
@@ -22,6 +29,7 @@ let settings,
   contextTarget,
   contextSnapshot,
   generation = 0;
+
 const host = location.hostname;
 const properties = [
   "font-family",
@@ -29,6 +37,7 @@ const properties = [
   "font-style",
   "font-synthesis",
 ];
+
 const observer = new MutationObserver((records) => {
   if (
     records.some(
@@ -39,6 +48,7 @@ const observer = new MutationObserver((records) => {
   )
     schedule();
 });
+
 function observe() {
   observer.observe(document.documentElement, {
     subtree: true,
@@ -46,28 +56,31 @@ function observe() {
     attributes: true,
     attributeFilter: ["class", "style"],
   });
-  for (const root of shadowRoots())
+  for (const root of shadowRoots()) {
     observer.observe(root, {
       subtree: true,
       childList: true,
       attributes: true,
       attributeFilter: ["class", "style"],
     });
+  }
 }
+
 function shadowRoots(root = document) {
   const roots = [];
-  for (const el of root.querySelectorAll("*"))
+  for (const el of root.querySelectorAll("*")) {
     if (el.shadowRoot) {
       roots.push(el.shadowRoot, ...shadowRoots(el.shadowRoot));
     }
+  }
   return roots;
 }
-function elements() {
-  return [document, ...shadowRoots()].flatMap((root) => [
-    ...root.querySelectorAll("*"),
-  ]);
+
+function elements(roots) {
+  return [document, ...roots].flatMap((root) => [...root.querySelectorAll("*")]);
 }
-function restore() {
+
+function restore(roots = shadowRoots()) {
   for (const [el, snapshot] of originals) {
     for (const p of properties) {
       // Honour a page changing an inline value after Fontify applied it.
@@ -82,21 +95,30 @@ function restore() {
     }
   }
   originals.clear();
+  clearTypographyStyle(document);
+  for (const root of roots) clearTypographyStyle(root);
 }
+
 function measuredMono(style) {
   if (isMonospace(style.fontFamily)) return true;
+  const cacheKey = `${style.fontStyle}|${style.fontWeight}|${style.fontFamily}`;
+  const cached = monoCache.get(cacheKey);
+  if (cached !== undefined) return cached;
   // Also detect fixed-pitch custom fonts whose names don't say 'Mono'.
   const canvas =
     measuredMono.canvas ||
     (measuredMono.canvas = document.createElement("canvas"));
   const ctx = canvas.getContext("2d");
   ctx.font = `${style.fontStyle} ${style.fontWeight} 32px ${style.fontFamily}`;
-  return (
+  const result =
     Math.abs(
       ctx.measureText("iiiiiiii").width - ctx.measureText("WWWWWWWW").width,
-    ) < 0.1
-  );
+    ) < 0.1;
+  if (monoCache.size > 256) monoCache.clear();
+  monoCache.set(cacheKey, result);
+  return result;
 }
+
 function protectedElement(el, style) {
   return (
     /^(SCRIPT|STYLE|NOSCRIPT|SVG|PATH|CANVAS|MATH|IFRAME|OBJECT)$/.test(
@@ -110,6 +132,7 @@ function protectedElement(el, style) {
     settings.exceptions.selectors.some((s) => safeMatches(el, s))
   );
 }
+
 function directText(el) {
   return (
     [...el.childNodes].some(
@@ -117,10 +140,27 @@ function directText(el) {
     ) || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
   );
 }
+
 function schedule() {
   clearTimeout(timer);
   timer = setTimeout(apply, 180);
 }
+
+function nextFrame() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+function effectiveSettingsForHost() {
+  const siteProfile = resolveSiteProfile(settings, host);
+  if (!siteProfile || siteProfile.enabled === false || !siteProfile.regular) {
+    return settings;
+  }
+  return {
+    ...settings,
+    regular: { ...settings.regular, family: siteProfile.regular },
+  };
+}
+
 async function apply() {
   if (running) {
     rerun = true;
@@ -129,16 +169,19 @@ async function apply() {
   running = true;
   const token = ++generation;
   observer.disconnect();
-  restore();
+  const roots = shadowRoots();
+  restore(roots);
   try {
     if (
       !settings?.enabled ||
       settings.exceptions.sites.some((s) => matchesSite(host, s))
     )
       return;
+
+    const effective = effectiveSettingsForHost();
     const plans = [],
       preserved = [];
-    for (const el of elements()) {
+    for (const el of elements(roots)) {
       if (!directText(el)) continue;
       const style = getComputedStyle(el);
       const values = Object.fromEntries(
@@ -160,7 +203,7 @@ async function apply() {
         continue;
       }
       const rule = resolveRule(
-        settings,
+        effective,
         host,
         firstFamily(style.fontFamily),
         el,
@@ -169,7 +212,7 @@ async function apply() {
       const category = mono
         ? "monospace"
         : classifyFont(style.fontFamily, GOOGLE_FONT_CATEGORIES);
-      if (!rule && mono && !settings.monospaceEnabled) {
+      if (!rule && mono && !effective.monospaceEnabled) {
         preserve();
         continue;
       }
@@ -180,10 +223,11 @@ async function apply() {
             weight: rule.weight,
             style: style.fontStyle === "italic" ? "italic" : "normal",
           }
-        : profileFor(style, settings, category);
+        : profileFor(style, effective, category);
       plans.push({ el, profile, values });
     }
     observe();
+
     const unique = new Map(
       plans.map(({ profile }) => [
         fontKey(profile.family, profile.weight, profile.style),
@@ -205,7 +249,17 @@ async function apply() {
       }),
     );
     if (token !== generation || rerun) return;
+
+    const tuningCss = buildTypographyCss(resolveTypography(settings, host));
+
+    // Batch DOM style mutations in a single animation frame to prevent layout thrashing.
+    await nextFrame();
+    if (token !== generation || rerun) return;
+
     observer.disconnect();
+    syncTypographyStyle(document, tuningCss);
+    for (const root of roots) syncTypographyStyle(root, tuningCss);
+
     for (const { el, profile, values } of plans) {
       if (
         !el.isConnected ||
@@ -245,6 +299,7 @@ async function apply() {
     }
   }
 }
+
 function categoryFallback(category) {
   return category === "monospace"
     ? "monospace"
@@ -252,6 +307,7 @@ function categoryFallback(category) {
       ? "serif"
       : "sans-serif";
 }
+
 function selectorFor(el) {
   const parts = [];
   while (el && el !== document.documentElement) {
@@ -269,6 +325,7 @@ function selectorFor(el) {
   }
   return parts.join(" > ");
 }
+
 document.addEventListener(
   "contextmenu",
   (event) => {
@@ -302,17 +359,23 @@ document.addEventListener(
   },
   true,
 );
+
 api.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === "describe") respond(contextSnapshot);
-  if (message.type === "status")
+  if (message.type === "status") {
+    const tuning = resolveTypography(settings, host);
     respond({
       enabled: settings?.enabled,
       excluded: settings?.exceptions.sites.some((s) => matchesSite(host, s)),
       count: [...originals.values()].filter((v) => v.restyled).length,
       failures: failures.size,
       site: host,
+      tuning,
+      hasSiteProfile: !!resolveSiteProfile(settings, host),
     });
+  }
 });
+
 api.storage.onChanged.addListener(async (changes, area) => {
   if (area === "local" && (changes.settings || changes.fontsChanged)) {
     settings = await getSettings();
@@ -322,8 +385,9 @@ api.storage.onChanged.addListener(async (changes, area) => {
     schedule();
   }
 });
-getSettings().then((s) => {
-  settings = s;
+
+(async () => {
+  settings = await getSettings();
   observe();
-  apply();
-});
+  await apply();
+})();

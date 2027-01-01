@@ -63,6 +63,12 @@ for (const browser of ["chrome", "firefox"]) {
     permissions: ["storage", "contextMenus", "activeTab"],
     host_permissions: ["<all_urls>"],
     action: { default_popup: "popup.html", default_title: "Fontify" },
+    commands: {
+      "toggle-site-fontify": {
+        suggested_key: { default: "Alt+Shift+F" },
+        description: "Toggle Fontify on or off for the current site",
+      },
+    },
     options_ui: { page: "options.html", open_in_tab: true },
     icons: {
       16: "icons/16.png",
